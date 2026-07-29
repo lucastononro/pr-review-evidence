@@ -1,9 +1,9 @@
 ---
 name: pr-review-evidence
-description: 'Record video evidence of a functionality change working at runtime, for attaching to a PR. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for a demo video, proof-of-change recording, or PR evidence. Two capture modes, both inside Docker (nothing appears on the user screen): "browser" (headless Chromium via playwright-cli, token-cheap, browser-only) and "desktop" (a real X11 desktop driven computer-use style — visible cursor, any app incl. terminals — recorded with ffmpeg x11grab). Produces a local evidence.mp4 plus a provenance manifest, and can optionally publish to a password-gated Cloudflare host for PR links.'
-compatibility: Requires Docker. Scripts are bash (macOS/Linux). Desktop mode additionally requires the agent to be able to VIEW images (screenshots drive its action loop). Publishing additionally requires EVIDENCE_PUBLISH_URL and EVIDENCE_PUBLISH_TOKEN (see references/hosting.md).
+description: 'Record video evidence of a functionality change working at runtime, for attaching to a PR. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for a demo video, proof-of-change recording, or PR evidence. Two capture modes, both inside Docker (nothing appears on the user screen): "browser" (headless Chromium via playwright-cli, token-cheap, browser-only) and "desktop" (a real X11 desktop driven computer-use style — visible cursor, any app incl. terminals — recorded with ffmpeg x11grab). Produces a local evidence.mp4 plus a provenance manifest; the session dir is a stable contract so any external tool can publish it anywhere.'
+compatibility: Requires Docker. Scripts are bash (macOS/Linux). Desktop mode additionally requires the agent to be able to VIEW images (screenshots drive its action loop).
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # PR Review Evidence
@@ -155,20 +155,14 @@ GUI app. You drive it exactly like Anthropic's computer-use loop:
    Same output contract as browser mode; `shots/` additionally keeps the
    screenshots you took (useful as still images in the PR).
 
-## Publish (optional)
+## Publish (optional — bring your own host)
 
-If the user has set up hosted publishing (references/hosting.md — one
-Cloudflare Worker + R2, password-gated), offer links instead of a local
-path. Run after finalize in either mode:
-
-```bash
-<skill>/scripts/evidence-publish.sh   # prints PR-ready ?key= links
-```
-
-Paste the printed lines into the PR body — the password travels inside
-the link, so reviewers just click. Skip silently when
-`EVIDENCE_PUBLISH_URL`/`EVIDENCE_PUBLISH_TOKEN` are unset (hosting not
-configured); the local path is the fallback.
+There is no built-in hosting. The session dir is the whole contract:
+after finalize, upload `evidence/<session>/` wherever the user's team
+keeps artifacts (S3/GCS bucket, internal CDN, GitHub release) and put
+the link in the PR body. Ask the user for their upload mechanism the
+first time publishing comes up — do not invent one, and do not commit
+the video to the repo.
 
 ## Optional provenance
 
@@ -202,8 +196,6 @@ export EVIDENCE_MODEL=kimi-k2          # the model driving this session
 - `references/troubleshooting.md` — Docker Desktop networking, reaching
   apps in other containers, port conflicts, empty videos, desktop-mode
   display issues.
-- `references/hosting.md` — optional password-gated publishing
-  (Cloudflare Worker + R2) for PR-ready links.
 - playwright-cli command help (browser mode):
   `<skill>/scripts/evidence-exec.sh <cmd> --help`
 - Desktop primitive list: `<skill>/scripts/evidence-desktop-exec.sh` (no args)

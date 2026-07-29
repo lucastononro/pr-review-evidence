@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 the output contract (`manifest.json` schema, session layout) changes only
 on MAJOR.
 
+## [1.1.0] - 2026-07-29
+
+### Removed
+
+- The bundled hosted-publishing feature (Cloudflare Worker + R2/KV,
+  password-gated links) introduced in 1.0.0 and adjusted in 1.0.1. The
+  password-in-URL design traded too much rigor for too little value.
+  Publishing is now deliberately bring-your-own: the session dir +
+  `manifest.json` contract is the entire integration surface — upload it
+  with whatever your team already has (S3/GCS/rclone/GitHub release).
+  The removed implementation remains in git history (`feature/kv-hosting`)
+  if anyone wants a starting point.
+
 ## [1.0.1] - 2026-07-29
 
 ### Changed
