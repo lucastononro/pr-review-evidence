@@ -115,15 +115,22 @@ Local filesystem is the only built-in sink — deliberately.
 
 ## Publishing anywhere (bring your own host)
 
-There is no built-in hosting. The session dir is the entire integration
-surface: after `finalize`, upload `evidence/<session>/` wherever your
-team keeps artifacts and paste the link in the PR. Whatever you already
-have works:
+There is no built-in hosting. For GitHub repos, the bundled
+`scripts/evidence-upload-gh.sh` is the zero-infrastructure default: it
+uploads the session to the repo's own releases (one `--prerelease` tag
+per PR, `pr-<N>-evidence`) and prints PR-ready markdown. GitHub has no
+API for PR attachments, and release assets are the only fully-CLI upload
+whose URLs render for anyone with repo access — access control is simply
+the repo's permissions. Cleanup: `gh release delete <tag> --cleanup-tag --yes`.
+(Principles borrowed from [mrshu's gh-pr-image](https://github.com/mrshu/agent-skills/tree/main/plugins/gh-pr-image).)
+
+For anything else, the session dir is the entire integration surface:
+after `finalize`, upload `evidence/<session>/` wherever your team keeps
+artifacts and paste the link in the PR. Whatever you already have works:
 
 ```bash
 aws s3 cp --recursive evidence/<session>/ s3://your-bucket/evidence/<session>/
 rclone copy evidence/<session>/ your-remote:evidence/<session>/
-gh release upload <tag> evidence/<session>/evidence.mp4
 ```
 
 The `manifest.json` carries everything a publisher needs (file paths,

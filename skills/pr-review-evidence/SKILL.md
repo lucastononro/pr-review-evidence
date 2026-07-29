@@ -3,7 +3,7 @@ name: pr-review-evidence
 description: 'Record video evidence of a functionality change working at runtime, for attaching to a PR. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for a demo video, proof-of-change recording, or PR evidence. Two capture modes, both inside Docker (nothing appears on the user screen): "browser" (headless Chromium via playwright-cli, token-cheap, browser-only) and "desktop" (a real X11 desktop driven computer-use style — visible cursor, any app incl. terminals — recorded with ffmpeg x11grab). Produces a local evidence.mp4 plus a provenance manifest; the session dir is a stable contract so any external tool can publish it anywhere.'
 compatibility: Requires Docker. Scripts are bash (macOS/Linux). Desktop mode additionally requires the agent to be able to VIEW images (screenshots drive its action loop).
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # PR Review Evidence
@@ -157,12 +157,19 @@ GUI app. You drive it exactly like Anthropic's computer-use loop:
 
 ## Publish (optional — bring your own host)
 
-There is no built-in hosting. The session dir is the whole contract:
-after finalize, upload `evidence/<session>/` wherever the user's team
-keeps artifacts (S3/GCS bucket, internal CDN, GitHub release) and put
-the link in the PR body. Ask the user for their upload mechanism the
-first time publishing comes up — do not invent one, and do not commit
-the video to the repo.
+There is no built-in hosting. For repos on GitHub, use the bundled
+uploader — it publishes to the repo's own releases, so access control is
+simply the repo's permissions and nothing needs to be hosted:
+
+```bash
+<skill>/scripts/evidence-upload-gh.sh   # prints PR-ready markdown
+```
+
+For anything else, the session dir is the whole contract: after
+finalize, upload `evidence/<session>/` wherever the user's team keeps
+artifacts (S3/GCS bucket, internal CDN) and put the link in the PR body.
+Ask the user for their upload mechanism the first time publishing comes
+up — do not invent one, and do not commit the video to the repo.
 
 ## Optional provenance
 
