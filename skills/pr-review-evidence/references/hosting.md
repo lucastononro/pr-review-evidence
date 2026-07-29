@@ -1,23 +1,19 @@
 # Hosted publishing (Cloudflare)
 
 Turn the local evidence session into PR links anyone *with the password*
-can open. One Cloudflare Worker + one R2 bucket; no database — the
+can open. One Cloudflare Worker + one KV namespace; no database — the
 password is `HMAC-SHA256(admin_token, session_id)` truncated, recomputed
 on every request. HTTPS hides URL paths from anyone sniffing DNS, and
 the Worker rejects requests without the key, so the links are safe to
 paste into a private PR. (Paste them only into private places — anyone
 with the full link can watch.)
 
-## Setup (once, ~5 minutes, free tier)
+## Setup (once, ~5 minutes, free tier — no payment method needed)
 
 ```bash
-# 0. One-time, dashboard-only: dash.cloudflare.com → R2 Object Storage →
-#    Enable R2. Requires a payment method on file (anti-abuse gate —
-#    the free tier is $0). Without this, bucket creation fails with
-#    API code 10042.
 cd hosting/cloudflare
 npx wrangler login                                    # opens cloudflare.com
-npx wrangler r2 bucket create pr-review-evidence
+npx wrangler kv namespace create pr-review-evidence   # paste the printed id into wrangler.toml
 npx wrangler secret put ADMIN_TOKEN                   # paste a long random string
 npx wrangler deploy                                   # prints your worker URL
 ```
@@ -47,9 +43,13 @@ requests, so it plays inline in the browser like any hosted video.
 
 ## Notes
 
-- Files live at `<session>/<file>` in the bucket; delete a session's
-  objects (or the whole bucket) to take links down without rotating the
-  token: `npx wrangler r2 object delete pr-review-evidence <session>/evidence.mp4`
-- Free-tier R2 (10 GB, ~1M reads/mo) covers a lot of evidence videos.
+- Files live at `<session>/<file>` in the namespace; delete a session's
+  keys to take links down without rotating the token:
+  `npx wrangler kv key delete "<session>/evidence.mp4" --namespace-id <id>`
+- Free-tier KV fits evidence workflows comfortably: 25 MB per value
+  (videos run ~0.3–5 MB), 1 GB total, 100k reads/day, 1k writes/day.
+  Housekeep old sessions if you ever approach the storage cap.
+- KV is eventually consistent — a fresh link can 404 at some edges for
+  up to ~60s after publish.
 - Want your own domain? `wrangler.toml` takes a `routes` entry; the
   worker doesn't care what host it's on.

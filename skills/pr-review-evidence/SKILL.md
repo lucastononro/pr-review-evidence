@@ -3,7 +3,7 @@ name: pr-review-evidence
 description: 'Record video evidence of a functionality change working at runtime, for attaching to a PR. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for a demo video, proof-of-change recording, or PR evidence. Two capture modes, both inside Docker (nothing appears on the user screen): "browser" (headless Chromium via playwright-cli, token-cheap, browser-only) and "desktop" (a real X11 desktop driven computer-use style — visible cursor, any app incl. terminals — recorded with ffmpeg x11grab). Produces a local evidence.mp4 plus a provenance manifest, and can optionally publish to a password-gated Cloudflare host for PR links.'
 compatibility: Requires Docker. Scripts are bash (macOS/Linux). Desktop mode additionally requires the agent to be able to VIEW images (screenshots drive its action loop). Publishing additionally requires EVIDENCE_PUBLISH_URL and EVIDENCE_PUBLISH_TOKEN (see references/hosting.md).
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # PR Review Evidence

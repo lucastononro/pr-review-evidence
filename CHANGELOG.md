@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 the output contract (`manifest.json` schema, session layout) changes only
 on MAJOR.
 
+## [1.0.1] - 2026-07-29
+
+### Changed
+
+- Hosting backend switched from Cloudflare R2 to Workers KV: R2 requires
+  a payment method on file to activate, KV does not — hosting is now
+  fully free with zero account setup beyond `wrangler login`. Limits
+  (25 MB/value, 1 GB, 100k reads/day) fit evidence videos comfortably.
+  Same endpoints, same auth; range requests are now handled in-worker.
+
 ## [1.0.0] - 2026-07-29
 
 First public release.
