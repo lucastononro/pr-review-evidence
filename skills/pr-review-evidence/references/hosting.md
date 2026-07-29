@@ -11,6 +11,10 @@ with the full link can watch.)
 ## Setup (once, ~5 minutes, free tier)
 
 ```bash
+# 0. One-time, dashboard-only: dash.cloudflare.com → R2 Object Storage →
+#    Enable R2. Requires a payment method on file (anti-abuse gate —
+#    the free tier is $0). Without this, bucket creation fails with
+#    API code 10042.
 cd hosting/cloudflare
 npx wrangler login                                    # opens cloudflare.com
 npx wrangler r2 bucket create pr-review-evidence
