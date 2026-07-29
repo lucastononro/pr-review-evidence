@@ -33,6 +33,10 @@
     cursor: pointer; transition: background .15s;
   }
   button:hover { background: #3a63d8; }
+  button.secondary {
+    background: #fff; color: #4f7cff; border: 1px solid #4f7cff;
+  }
+  button.secondary:hover { background: #eef3ff; }
   #card {
     display: none; margin-top: 1.75rem; padding: 1.25rem 1.5rem;
     border: 1px solid #d8e2f2; border-left: 4px solid #4f7cff;
@@ -52,6 +56,7 @@
   <div class="row">
     <input id="name" placeholder="e.g. Reviewer" autocomplete="off" />
     <button id="greet">Greet me</button>
+    <button id="reset" class="secondary" type="button">Reset</button>
   </div>
 
   <div id="card">
@@ -80,6 +85,14 @@
 
   button.addEventListener('click', greet);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') greet(); });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    n = 0;
+    count.textContent = '0';
+    input.value = '';
+    card.style.display = 'none';
+    input.focus();
+  });
 </script>
 </body>
 </html>
