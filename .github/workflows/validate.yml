@@ -9,4 +9,3 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uvx --from skills-ref agentskills validate skills/pr-review-evidence
       - run: for f in skills/pr-review-evidence/scripts/*.sh install.sh; do bash -n "$f"; done
-      - run: node --check hosting/cloudflare/worker.js

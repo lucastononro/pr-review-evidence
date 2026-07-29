@@ -16,5 +16,6 @@ Conventions for working on this repo:
 - Scripts are portable bash + Docker only; no host-side dependencies
   beyond git/gh (both optional, degrade gracefully).
 - The output contract (`evidence/<session>/` layout + `manifest.json`
-  schema `pr-review-evidence/1`) is stable by design — a future
-  private-hosting publish sink will consume it. Extend additively only.
+  schema `pr-review-evidence/1`) is stable by design — it is the entire
+  integration surface for any bring-your-own publishing step. Extend
+  additively only.
