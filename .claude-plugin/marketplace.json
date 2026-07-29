@@ -1,0 +1,11 @@
+{
+  "name": "pr-review-evidence",
+  "owner": { "name": "lucastononro" },
+  "plugins": [
+    {
+      "name": "pr-review-evidence",
+      "source": "./",
+      "description": "Record video evidence of a PR's changes working at runtime, in Docker, with optional password-gated hosting."
+    }
+  ]
+}
