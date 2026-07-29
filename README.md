@@ -110,15 +110,30 @@ evidence/<branch>-<timestamp>/
 └── actions.jsonl    # ordered log of every browser/desktop action
 ```
 
-The manifest + layout are the stable contract a future
-publish-to-private-hosting step (and PR-embedded playback) will consume.
-Today's sink is the local filesystem only — by design.
+The manifest + layout are the stable contract the publish step (and any
+future hosting sink) consumes. Local filesystem is the default sink.
+
+## Hosted publishing (optional)
+
+`hosting/cloudflare/` is a ~50-line Cloudflare Worker + R2 setup that
+serves sessions behind a password, so the agent can paste real links into
+the PR instead of a local path. Stateless auth: the password is
+`HMAC-SHA256(admin_token, session_id)`, embedded in the link as `?key=`;
+HTTPS hides the path from DNS sniffers, the Worker rejects everything
+without the key. Setup is four `wrangler` commands — see
+[`skills/pr-review-evidence/references/hosting.md`](skills/pr-review-evidence/references/hosting.md).
+
+```bash
+<skill>/scripts/evidence-publish.sh
+# Evidence: https://...workers.dev/<session>/evidence.mp4?key=<password>
+```
 
 ## Repo layout
 
 - `skills/pr-review-evidence/` — the skill (`SKILL.md`, `scripts/`, `references/`)
 - `docker/Dockerfile` — browser mode: pinned Playwright base + `@playwright/cli` + ffmpeg
 - `docker/Dockerfile.desktop` — desktop mode: same base + Xvfb/openbox/x11vnc/noVNC/xdotool/scrot
+- `hosting/cloudflare/` — optional password-gated publish target (Worker + R2)
 - `install.sh` — symlink installer for the major harnesses
 
 ## Design notes

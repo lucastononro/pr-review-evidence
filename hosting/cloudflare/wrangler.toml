@@ -1,0 +1,7 @@
+name = "pr-review-evidence"
+main = "worker.js"
+compatibility_date = "2026-07-01"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "pr-review-evidence"

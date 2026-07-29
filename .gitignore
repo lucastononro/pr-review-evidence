@@ -3,3 +3,7 @@ evidence/
 
 # OS / editor noise
 .DS_Store
+
+# Wrangler local dev state
+.wrangler/
+.dev.vars
