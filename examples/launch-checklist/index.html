@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PR Review Evidence — Launch Checklist</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    margin: 0; min-height: 100vh; display: flex;
+    align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #f3faf5 0%, #e2f0e8 100%);
+  }
+  main {
+    background: #fff; border-radius: 16px; padding: 2.5rem 3rem;
+    box-shadow: 0 12px 40px rgba(20, 90, 50, .12);
+    width: min(560px, 90vw);
+  }
+  h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+  p.sub { margin: 0 0 1.5rem; color: #576; }
+  .row { display: flex; gap: .6rem; margin-bottom: 1.5rem; }
+  input {
+    flex: 1; padding: .65rem .8rem; font-size: 1rem;
+    border: 1px solid #c4d9cc; border-radius: 8px;
+  }
+  input:focus { outline: 2px solid #2e9e63; border-color: #2e9e63; }
+  button {
+    padding: .65rem 1.2rem; font-size: 1rem; font-weight: 600;
+    color: #fff; background: #2e9e63; border: 0; border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover { background: #25804f; }
+  ul { list-style: none; margin: 0 0 1.25rem; padding: 0; }
+  li {
+    display: flex; align-items: center; gap: .7rem;
+    padding: .6rem .25rem; border-bottom: 1px solid #e6efe9; font-size: 1rem;
+  }
+  li.done label { text-decoration: line-through; color: #8aa396; }
+  li input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: #2e9e63; }
+  .bar { height: 10px; background: #e6efe9; border-radius: 5px; overflow: hidden; }
+  .bar > div {
+    height: 100%; width: 0%; background: #2e9e63; border-radius: 5px;
+    transition: width .3s ease;
+  }
+  #status { margin: .6rem 0 0; color: #576; font-size: .95rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Launch Checklist</h1>
+  <p class="sub">Second example app for the recording skill — add tasks, check them off, watch the bar.</p>
+
+  <div class="row">
+    <input id="task" placeholder="e.g. Record evidence video" autocomplete="off" />
+    <button id="add">Add task</button>
+  </div>
+
+  <ul id="list"></ul>
+  <div class="bar"><div id="fill"></div></div>
+  <p id="status">No tasks yet.</p>
+</main>
+
+<script>
+  const input = document.getElementById('task');
+  const list = document.getElementById('list');
+  const fill = document.getElementById('fill');
+  const status = document.getElementById('status');
+  const tasks = [];
+
+  function render() {
+    list.innerHTML = '';
+    for (const [i, t] of tasks.entries()) {
+      const li = document.createElement('li');
+      li.className = t.done ? 'done' : '';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = t.done;
+      cb.addEventListener('change', () => { t.done = cb.checked; render(); });
+      const label = document.createElement('label');
+      label.textContent = t.text;
+      li.append(cb, label);
+      list.append(li);
+    }
+    const done = tasks.filter(t => t.done).length;
+    fill.style.width = tasks.length ? `${(done / tasks.length) * 100}%` : '0%';
+    status.textContent = tasks.length
+      ? `${done} of ${tasks.length} done${done === tasks.length ? ' — ready to launch!' : '.'}`
+      : 'No tasks yet.';
+  }
+
+  function add() {
+    const text = input.value.trim();
+    if (!text) return;
+    tasks.push({ text, done: false });
+    input.value = '';
+    input.focus();
+    render();
+  }
+
+  document.getElementById('add').addEventListener('click', add);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+</script>
+</body>
+</html>
