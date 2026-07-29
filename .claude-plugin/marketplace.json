@@ -5,7 +5,7 @@
     {
       "name": "pr-review-evidence",
       "source": "./",
-      "description": "Record video evidence of a PR's changes working at runtime, in Docker, saved locally with a provenance manifest."
+      "description": "Record video evidence of a PR's changes working at runtime — real desktop capture in Docker, saved locally with a provenance manifest."
     }
   ]
 }

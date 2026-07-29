@@ -9,7 +9,7 @@
 - **First `evidence-start.sh` is slow** — it builds the
   `pr-review-evidence` image (~2 GB pull). Subsequent starts are instant.
   Rebuild manually after upgrading the image tag:
-  `docker build -t pr-review-evidence:0.1.0 <skill-repo>/docker`.
+  `docker build -t pr-review-evidence:2.0.0 <skill-repo>/docker`.
 
 ## Reaching the app under test
 
@@ -23,29 +23,21 @@
   `docker network create evidence-net`, start your app container with
   `--network evidence-net --name app-under-test`, then start the session
   container with `--network evidence-net` (edit `evidence-start.sh` or
-  run the browser container manually) and browse to `http://app-under-test:<port>`.
-- **App is remote** (staging URL): just `open` the URL. The container
-  has outbound network access by default.
-- **HTTPS with a self-signed cert**: pass
-  `--ignore-https-errors`-style flags via a playwright-cli config file
-  (`.playwright/cli.config.json` in the session dir), or use the HTTP
-  dev server instead.
+  run the container manually) and browse to `http://app-under-test:<port>`.
+- **App is remote** (staging URL): just `launch-browser` the URL. The
+  container has outbound network access by default.
+- **HTTPS with a self-signed cert**: launch Chromium with
+  `--ignore-certificate-errors` via `exec-gui`, or use the HTTP dev
+  server instead.
 
 ## Recording problems
 
-- **`The browser 'default' is not open`** — you ran a command before
-  `open --browser chromium <url>`, or the container was restarted.
-  Re-open.
-- **`Chromium distribution 'chrome' is not found`** — you forgot
-  `--browser chromium` on `open`. The default chrome channel is not
-  installed in the image by design.
-- **Empty or 0-second video** — `video-start` was never called, or the
-  browser crashed mid-session. Check the session dir for partial
-  `raw/*.webm`; if none exist, clean and re-record.
-- **Several `.webm` files in `raw/`** — normal: Playwright records one
-  file per page/popup. `finalize` concatenates them in order.
-- **Actions look teleport-fast** — the capture is screencast-based and
-  drops idle time. Add pauses (see recording-playbook.md).
+- **Empty or 0-second video** — `record-start` was never called, or the
+  desktop crashed mid-session. Check the session dir for partial
+  `raw/*.mp4`; if none exist, clean and re-record.
+- **Segmented video** — every `record-start`/`record-stop` pair writes
+  one segment to `raw/`; `finalize` concatenates them in order. Start
+  recording once and leave it running unless you truly want segments.
 
 ## Bind mounts (Docker VMs)
 
@@ -65,8 +57,8 @@
   `evidence-clean.sh` (or `--all` to nuke every session container).
 - **Which session am I in?** — `cat evidence/.current-session`. All
   scripts accept `--session <id>` to override.
-- **Disk usage** — raw WebMs and MP4s accumulate under `evidence/`.
-  Delete old session dirs freely; containers hold no state.
+- **Disk usage** — raw MP4 segments and screenshots accumulate under
+  `evidence/`. Delete old session dirs freely; containers hold no state.
 
 ## Reaching the app: port collisions on the host
 
@@ -80,7 +72,7 @@
   recording:
   `docker exec <container> curl -s -o /dev/null -w '%{http_code}' http://host.docker.internal:<port>/`.
 
-## Desktop mode
+## Display and input
 
 - **`xdotool: unable to open display`** — the X stack isn't up yet; the
   start script waits for it, but after a container restart it takes a
