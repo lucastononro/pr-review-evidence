@@ -1,9 +1,9 @@
 ---
 name: pr-review-evidence
-description: Record video evidence of a functionality change working at runtime, for attaching to a PR. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for a demo video, proof-of-change recording, or PR evidence. Spins up a headless browser in a Docker container (nothing appears on the user's screen), drives it with playwright-cli, and produces a local evidence.mp4 plus a provenance manifest.
-compatibility: Requires Docker. Scripts are bash (macOS/Linux).
+description: Record video evidence of a functionality change working at runtime, for attaching to a PR. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for a demo video, proof-of-change recording, or PR evidence. Two capture modes, both inside Docker (nothing appears on the user's screen): "browser" (headless Chromium via playwright-cli, token-cheap, browser-only) and "desktop" (a real X11 desktop driven computer-use style — visible cursor, any app incl. terminals — recorded with ffmpeg x11grab). Produces a local evidence.mp4 plus a provenance manifest.
+compatibility: Requires Docker. Scripts are bash (macOS/Linux). Desktop mode additionally requires the agent to be able to VIEW images (screenshots drive its action loop).
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # PR Review Evidence
@@ -16,14 +16,27 @@ pops up on the user's screen.
 ## When to use
 
 - After implementing or altering **user-visible functionality** (UI, API
-  responses you can render, CLI output you can show in a browser, etc.),
+  responses you can render, CLI output you can show in a terminal, etc.),
   before or while opening the PR.
 - Whenever the user asks for evidence, a demo, or a recording.
 - Skip (and say why) when the change has no runtime-observable behavior,
   Docker is unavailable, or the app cannot be run. **Never block a PR on
   evidence capture — fail closed.**
 
-## Core loop
+## Choose a capture mode
+
+| | **browser** (default) | **desktop** |
+|---|---|---|
+| What runs | headless Chromium | real X11 desktop (Xvfb + openbox + Chrome + xterm) |
+| How you drive it | `playwright-cli` (snapshot refs — cheap, text-only) | computer-use primitives: `screenshot` → look → `mousemove`/`click`/`type` |
+| What's in the video | page content only, synthetic chapter cards | **everything**: real cursor moving, real typing, browser chrome, terminals, any GUI app |
+| Cost | low tokens | high tokens (screenshots are images you must view) |
+| Use when | the change is web UI and you just need proof fast | reviewer should see real interaction; non-browser evidence (CLI in a terminal, desktop flows); multiple apps in one shot |
+
+Browser mode is below; desktop mode is in the next section. Both write the
+same session layout and manifest (desktop adds `"capture": {"mode": "desktop"}`).
+
+## Core loop (browser mode)
 
 All commands run from the **target project's** repo root (the repo whose
 PR you are evidencing). `<skill>` is this skill's directory — resolve it
@@ -86,6 +99,62 @@ relative to this file.
    Do not commit the video; add `evidence/` to the repo's `.gitignore`
    or `.git/info/exclude`.
 
+## Core loop (desktop mode — real computer use)
+
+Desktop mode gives you a real X11 desktop (1280x720) in a container and
+records the whole framebuffer with `ffmpeg x11grab`: the video shows the
+**actual cursor moving**, real typing, browser chrome, terminals — any
+GUI app. You drive it exactly like Anthropic's computer-use loop:
+**screenshot → look at the image → act → screenshot again.**
+
+1. **Run the app** (same as browser mode; `host.docker.internal` works),
+   or run it *inside* the desktop container — it has node, python3, and
+   `exec-gui`/`xdo` for anything else.
+
+2. **Start the desktop session** (prints a live-watch noVNC URL the user
+   can open to watch you work, without you touching their screen):
+
+   ```bash
+   <skill>/scripts/evidence-desktop-start.sh
+   # evidence: live view: http://localhost:6080/vnc.html
+   ```
+
+3. **Bring up the scene and start recording:**
+
+   ```bash
+   <skill>/scripts/evidence-desktop-exec.sh launch-browser http://host.docker.internal:3000
+   <skill>/scripts/evidence-desktop-exec.sh record-start
+   <skill>/scripts/evidence-desktop-exec.sh chapter "1. Login flow"
+   ```
+
+4. **Act through the beats.** Every action moves the real mouse — the
+   reviewer watches it happen. Coordinates come from your screenshots:
+
+   ```bash
+   <skill>/scripts/evidence-desktop-exec.sh screenshot      # → prints a PNG path; VIEW it
+   <skill>/scripts/evidence-desktop-exec.sh mousemove 512 384
+   <skill>/scripts/evidence-desktop-exec.sh click
+   <skill>/scripts/evidence-desktop-exec.sh type "user@example.com"
+   <skill>/scripts/evidence-desktop-exec.sh key Return
+   <skill>/scripts/evidence-desktop-exec.sh screenshot      # verify the result
+   ```
+
+   Pace yourself: the recording is real-time, so `sleep 1` on the host
+   between actions reads as a natural pause. Non-browser beats work too —
+   `terminal` opens an xterm, `type`/`key` drive it, and the recording
+   shows real terminal interaction.
+
+5. **Stop and finalize:**
+
+   ```bash
+   <skill>/scripts/evidence-desktop-exec.sh record-stop
+   <skill>/scripts/evidence-desktop-finalize.sh
+   <skill>/scripts/evidence-clean.sh
+   ```
+
+   Same output contract as browser mode; `shots/` additionally keeps the
+   screenshots you took (useful as still images in the PR).
+
 ## Optional provenance
 
 Set these before `evidence-finalize.sh` so the manifest names its maker:
@@ -97,12 +166,17 @@ export EVIDENCE_MODEL=kimi-k2          # the model driving this session
 
 ## Hard rules
 
-- **Always `open --browser chromium`** — plain `open` looks for Google
-  Chrome, which is intentionally not installed.
+- **Browser mode: always `open --browser chromium`** — plain `open` looks
+  for Google Chrome, which is intentionally not installed.
+- **Desktop mode: never act blind.** Take a `screenshot`, view it, then
+  act. Coordinates from an old screenshot are stale the moment anything
+  moves — re-screenshot after every navigation or click that changes the
+  scene.
 - One recording per session dir. For a second take, `evidence-clean.sh`
   and start over — never mix takes.
 - Never record secrets: if a page shows credentials, tokens, or personal
-  data, stop and re-plan the beats around them.
+  data, stop and re-plan the beats around them. (Desktop mode records
+  EVERYTHING on screen — keep secret-bearing windows closed.)
 - If anything in the loop fails twice, report the failure and continue
   the PR without evidence. The PR is the deliverable; the video is not.
 
@@ -111,5 +185,8 @@ export EVIDENCE_MODEL=kimi-k2          # the model driving this session
 - `references/recording-playbook.md` — how to plan beats, pacing,
   chapters, what to show and what to skip.
 - `references/troubleshooting.md` — Docker Desktop networking, reaching
-  apps in other containers, port conflicts, empty videos.
-- playwright-cli command help: `<skill>/scripts/evidence-exec.sh <cmd> --help`
+  apps in other containers, port conflicts, empty videos, desktop-mode
+  display issues.
+- playwright-cli command help (browser mode):
+  `<skill>/scripts/evidence-exec.sh <cmd> --help`
+- Desktop primitive list: `<skill>/scripts/evidence-desktop-exec.sh` (no args)
