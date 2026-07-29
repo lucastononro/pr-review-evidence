@@ -67,3 +67,40 @@
   scripts accept `--session <id>` to override.
 - **Disk usage** — raw WebMs and MP4s accumulate under `evidence/`.
   Delete old session dirs freely; containers hold no state.
+
+## Reaching the app: port collisions on the host
+
+- **The container gets a DIFFERENT app than `curl localhost` on the
+  host** — two long-running dev servers can share a port on macOS when
+  both set `SO_REUSEADDR` (observed: a static file server and an app
+  server both on 8791; host `localhost` hit one, containers via the
+  gateway IP hit the other). Symptom: the browser/container sees a 404
+  or a completely different app. Fix: serve your app on a distinctive
+  high port and verify from inside the session container before
+  recording:
+  `docker exec <container> curl -s -o /dev/null -w '%{http_code}' http://host.docker.internal:<port>/`.
+
+## Desktop mode
+
+- **`xdotool: unable to open display`** — the X stack isn't up yet; the
+  start script waits for it, but after a container restart it takes a
+  second. Retry once.
+- **Chrome won't start / exits immediately** — it must run with
+  `--no-sandbox` (container runs as root); `launch-browser` already does
+  this. If you launch Chrome yourself via `exec-gui`, include it.
+- **Recording has no cursor** — it should always show (Xvfb renders a
+  software cursor into the framebuffer). If it's missing, you're
+  accidentally recording a different display — `record-start` targets
+  `:99`; don't override it.
+- **Clicks land in the wrong place** — stale coordinates. The scene
+  changed since your last screenshot (window opened, page scrolled,
+  openbox auto-focused). Screenshot again, re-derive coordinates.
+- **noVNC page won't load** — the session was started with `--no-live`,
+  or something else owns host port 6080. Check with
+  `docker port <container>`.
+- **`type` is slow** — intentional (80 ms/char) so typing is visible in
+  the video. For long non-secret strings use
+  `xdo type --delay 15 -- "..."` to speed it up.
+- **Segmented video** — every `record-start`/`record-stop` pair writes
+  one segment to `raw/`; `finalize` concatenates them in order. Start
+  recording once and leave it running unless you truly want segments.

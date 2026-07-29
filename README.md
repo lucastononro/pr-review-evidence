@@ -5,17 +5,29 @@ agent — Kimi Code, Claude Code, Codex, and every harness that reads
 `.agents/skills/` — **record video evidence of a PR's changes working at
 runtime**.
 
-The agent spins up a headless browser inside a Docker container (nothing
-ever appears on your screen), walks the golden path of the change with
-chapter markers, and saves a local `evidence.mp4` plus a provenance
-`manifest.json` — the agent equivalent of an engineer attaching a
-"here it is working" recording to their PR.
+The agent spins up a Docker container (nothing ever appears on your
+screen), walks the golden path of the change, and saves a local
+`evidence.mp4` plus a provenance `manifest.json` — the agent equivalent
+of an engineer attaching a "here it is working" recording to their PR.
+
+**Two capture modes:**
+
+- **browser** — headless Chromium driven by `playwright-cli`. Token-cheap
+  (accessibility snapshots, no images), chapter title cards, browser-only.
+- **desktop** — a real X11 desktop (Xvfb + openbox + Chrome + xterm)
+  driven computer-use style: the agent takes screenshots, looks at them,
+  and moves the **real mouse** with `xdotool`. `ffmpeg x11grab` records
+  the whole framebuffer, so the video shows the actual cursor, real
+  typing, terminals — any GUI app, not just a browser. Optional live
+  noVNC view lets you watch the agent work from your browser.
 
 ```
 main agent session (any repo, any harness)
-  └─ evidence-start.sh     → Docker container: headless Chromium + playwright-cli + ffmpeg
-  └─ evidence-exec.sh …    → open / click / fill / video-start / video-chapter / video-stop
-  └─ evidence-finalize.sh  → evidence/<session>/evidence.mp4 + manifest.json
+  ├─ browser mode
+  │   └─ evidence-start.sh / evidence-exec.sh / evidence-finalize.sh
+  └─ desktop mode
+      └─ evidence-desktop-start.sh / evidence-desktop-exec.sh / evidence-desktop-finalize.sh
+           └─ evidence/<session>/evidence.mp4 + manifest.json
   └─ evidence-clean.sh     → container torn down, recordings kept
 ```
 
@@ -60,6 +72,26 @@ functionality change. You can also drive it by hand from any repo:
 running on your machine (works on Docker Desktop; the script adds the
 mapping on Linux).
 
+### Desktop mode (real computer use)
+
+```bash
+<skill>/scripts/evidence-desktop-start.sh      # live view: http://localhost:6080/vnc.html
+<skill>/scripts/evidence-desktop-exec.sh launch-browser http://host.docker.internal:3000
+<skill>/scripts/evidence-desktop-exec.sh record-start
+<skill>/scripts/evidence-desktop-exec.sh screenshot   # → PNG path; view it, then act
+<skill>/scripts/evidence-desktop-exec.sh mousemove 512 384
+<skill>/scripts/evidence-desktop-exec.sh click
+<skill>/scripts/evidence-desktop-exec.sh type "hello"
+<skill>/scripts/evidence-desktop-exec.sh record-stop
+<skill>/scripts/evidence-desktop-finalize.sh   # → evidence/<session>/evidence.mp4
+<skill>/scripts/evidence-clean.sh
+```
+
+The recording is real-time and captures everything on the desktop —
+cursor included. `terminal` opens an xterm for CLI evidence; `exec-gui`
+runs anything else. The desktop container also has node and python3 if
+you want to run the app *inside* it instead of on the host.
+
 ## Output contract
 
 Every run produces a self-contained session directory in the target
@@ -67,10 +99,11 @@ repo's `evidence/`:
 
 ```
 evidence/<branch>-<timestamp>/
-├── evidence.mp4     # H.264/yuv420p/faststart — plays everywhere, GitHub-ready
-├── raw/*.webm       # untouched captures (one per page)
+├── evidence.mp4     # H.264/yuv420p — plays everywhere, GitHub-ready
+├── raw/             # untouched captures (browser: .webm; desktop: .mp4 segments)
+├── shots/           # desktop mode only: screenshots the agent took
 ├── manifest.json    # repo, branch, commit, PR URL, harness, model, chapters
-└── actions.jsonl    # ordered log of every browser action
+└── actions.jsonl    # ordered log of every browser/desktop action
 ```
 
 The manifest + layout are the stable contract a future
@@ -80,16 +113,22 @@ Today's sink is the local filesystem only — by design.
 ## Repo layout
 
 - `skills/pr-review-evidence/` — the skill (`SKILL.md`, `scripts/`, `references/`)
-- `docker/Dockerfile` — pinned Playwright base + `@playwright/cli` + ffmpeg
+- `docker/Dockerfile` — browser mode: pinned Playwright base + `@playwright/cli` + ffmpeg
+- `docker/Dockerfile.desktop` — desktop mode: same base + Xvfb/openbox/x11vnc/noVNC/xdotool/scrot
 - `install.sh` — symlink installer for the major harnesses
 
 ## Design notes
 
-- **Headless by construction**: capture uses Playwright's
-  CDP-screencast-based recording, which needs no display at all — the
-  user's screen can never be taken over.
-- **playwright-cli** (Microsoft's agent-oriented CLI) keeps driving
-  token-cheap: snapshot refs instead of screenshots, explicit
+- **Contained by construction**: browser mode's capture is
+  CDP-screencast-based (no display at all); desktop mode's display is an
+  Xvfb framebuffer inside the container. Neither can touch the user's
+  screen — live watching is opt-in via noVNC.
+- **playwright-cli** (Microsoft's agent-oriented CLI) keeps browser-mode
+  driving token-cheap: snapshot refs instead of screenshots, explicit
   `video-start`/`video-chapter`/`video-stop`.
+- **Desktop mode = computer-use primitives, harness-agnostic**:
+  `screenshot` (image out) + `mousemove`/`click`/`type`/`key` (xdotool
+  in). Any agent that can view images and run bash can drive it — the
+  same loop Anthropic's computer-use demo uses, no vendor SDK.
 - **Fail closed**: evidence is never allowed to block a PR. If Docker or
   the app is unavailable, the skill says so and the PR proceeds.
