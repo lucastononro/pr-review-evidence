@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 the output contract (`manifest.json` schema, session layout) changes only
 on MAJOR.
 
+## [1.2.0] - 2026-07-29
+
+### Added
+
+- `scripts/evidence-upload-gh.sh`: zero-infrastructure publishing for
+  GitHub repos via release assets (one `--prerelease` tag per PR,
+  prints PR-ready markdown, cleanup documented). Access control = the
+  repo's own permissions; principles borrowed from mrshu's gh-pr-image.
+
 ## [1.1.0] - 2026-07-29
 
 ### Removed
