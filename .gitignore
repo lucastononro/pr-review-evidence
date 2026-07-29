@@ -1,0 +1,5 @@
+# Evidence output (session dirs are produced in target repos, but ignore here too)
+evidence/
+
+# OS / editor noise
+.DS_Store
