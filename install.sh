@@ -5,12 +5,15 @@
 #
 # Usage:
 #   ./install.sh             # project scope: .claude/skills + .agents/skills (CWD)
-#   ./install.sh --global    # user scope: ~/.claude/skills + ~/.agents/skills
+#   ./install.sh --global    # user scope: all known user-level skill dirs —
+#                            # available in EVERY repo, like the notify skill
 #   ./install.sh --dir PATH  # install into PATH's project scope
 #
 # Claude Code reads .claude/skills/ (or ~/.claude/skills/). Codex, Kimi
 # Code, Gemini CLI, Cursor, Amp and OpenCode all read .agents/skills/
-# (or the user-level equivalent). All of them follow symlinks.
+# (or the user-level equivalent); some Codex versions use ~/.codex/skills
+# and Kimi also reads ~/.kimi-code/skills — --global links all of them.
+# All harnesses follow symlinks.
 #
 # Cross-harness alternative: npx skills add lucastononro/pr-review-evidence
 
@@ -39,8 +42,10 @@ link_into() { # $1 = parent skills dir
 }
 
 if [ "$scope" = "global" ]; then
-  link_into "$HOME/.claude/skills"   # Claude Code (user scope)
-  link_into "$HOME/.agents/skills"   # Codex + Kimi Code + others (user scope)
+  link_into "$HOME/.claude/skills"      # Claude Code (user scope)
+  link_into "$HOME/.agents/skills"      # Codex, Kimi Code, Gemini, Cursor, Amp, OpenCode (user scope)
+  link_into "$HOME/.codex/skills"       # Codex (legacy/alternate user scope)
+  link_into "$HOME/.kimi-code/skills"   # Kimi Code (native user scope)
 else
   link_into "$target_root/.claude/skills"   # Claude Code (project scope)
   link_into "$target_root/.agents/skills"   # Codex, Kimi Code, Gemini, Cursor, Amp, OpenCode

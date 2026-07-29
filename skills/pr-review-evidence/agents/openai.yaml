@@ -1,0 +1,10 @@
+interface:
+  display_name: "PR Review Evidence"
+  short_description: "Record video evidence of a PR's changes working at runtime, in a Docker container."
+
+# Let the skill fire automatically when the user asks for PR evidence, a demo
+# video, or a proof-of-change recording — matching how Claude Code triggers it
+# from the description. Set to false to invoke only explicitly via
+# `$pr-review-evidence`.
+policy:
+  allow_implicit_invocation: true

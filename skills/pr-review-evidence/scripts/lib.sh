@@ -8,13 +8,13 @@ EVIDENCE_ROOT="${EVIDENCE_ROOT:-$PWD/evidence}"
 
 # Physical path of the repo that contains this script (resolves symlinks,
 # so it works when the skill is installed via a symlink farm).
+# Resolve the script's PHYSICAL directory first: the skill dir itself may
+# be a symlink (e.g. ~/.agents/skills/pr-review-evidence -> repo), and a
+# plain `cd ../../../` from the logical path escapes the wrong tree.
 evidence_repo_root() {
-  local src="${BASH_SOURCE[0]}"
-  while [ -h "$src" ]; do
-    src="$(readlink "$src")"
-    [[ "$src" != /* ]] && src="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/$src"
-  done
-  cd "$(dirname "$src")/../../.." && pwd -P
+  local dir
+  dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+  cd "$dir/../../.." && pwd -P
 }
 
 require_docker() {
