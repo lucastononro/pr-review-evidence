@@ -115,32 +115,27 @@ future hosting sink) consumes. Local filesystem is the default sink.
 
 ## Hosted publishing (optional)
 
-`hosting/cloudflare/` is a ~50-line Cloudflare Worker + R2 setup that
+`hosting/cloudflare/` is a ~60-line Cloudflare Worker + KV setup that
 serves sessions behind a password, so the agent can paste real links into
 the PR instead of a local path. Stateless auth: the password is
 `HMAC-SHA256(admin_token, session_id)`, embedded in the link as `?key=`;
 HTTPS hides the path from DNS sniffers, the Worker rejects everything
-without the key.
+without the key. (KV over R2: no payment method required; the limits —
+25 MB/value, 1 GB — fit evidence videos easily.)
 
-Setup (~5 minutes, $0):
+Setup (~5 minutes, $0, no card):
 
-1. **Enable R2** — one-time, dashboard-only: [dash.cloudflare.com](https://dash.cloudflare.com) →
-   *R2 Object Storage* → *Enable R2*. Cloudflare requires a payment
-   method on file to activate it (anti-abuse gate, not a charge — the
-   free tier, 10 GB + 1M writes/10M reads a month, is $0).
-2. Deploy (full commands in
-   [`skills/pr-review-evidence/references/hosting.md`](skills/pr-review-evidence/references/hosting.md)):
+```bash
+cd hosting/cloudflare
+npx wrangler login
+npx wrangler kv namespace create pr-review-evidence  # paste the id into wrangler.toml
+npx wrangler secret put ADMIN_TOKEN      # paste a long random string
+npx wrangler deploy
+```
 
-   ```bash
-   cd hosting/cloudflare
-   npx wrangler login
-   npx wrangler r2 bucket create pr-review-evidence
-   npx wrangler secret put ADMIN_TOKEN      # paste a long random string
-   npx wrangler deploy
-   ```
-
-3. Export for the agent: `EVIDENCE_PUBLISH_URL` (your worker URL) and
-   `EVIDENCE_PUBLISH_TOKEN` (the same `ADMIN_TOKEN`).
+Then export for the agent: `EVIDENCE_PUBLISH_URL` (your worker URL) and
+`EVIDENCE_PUBLISH_TOKEN` (the same `ADMIN_TOKEN`). Details in
+[`skills/pr-review-evidence/references/hosting.md`](skills/pr-review-evidence/references/hosting.md).
 
 ```bash
 <skill>/scripts/evidence-publish.sh
@@ -152,7 +147,7 @@ Setup (~5 minutes, $0):
 - `skills/pr-review-evidence/` — the skill (`SKILL.md`, `scripts/`, `references/`)
 - `docker/Dockerfile` — browser mode: pinned Playwright base + `@playwright/cli` + ffmpeg
 - `docker/Dockerfile.desktop` — desktop mode: same base + Xvfb/openbox/x11vnc/noVNC/xdotool/scrot
-- `hosting/cloudflare/` — optional password-gated publish target (Worker + R2)
+- `hosting/cloudflare/` — optional password-gated publish target (Worker + KV)
 - `install.sh` — symlink installer for the major harnesses
 
 ## Design notes

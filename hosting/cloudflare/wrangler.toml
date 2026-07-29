@@ -2,6 +2,6 @@ name = "pr-review-evidence"
 main = "worker.js"
 compatibility_date = "2026-07-01"
 
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "pr-review-evidence"
+[[kv_namespaces]]
+binding = "KV"
+id = "4e7465b51037448ab12df3bc50ea6e48"

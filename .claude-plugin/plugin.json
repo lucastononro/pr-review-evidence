@@ -1,6 +1,6 @@
 {
   "name": "pr-review-evidence",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Record video evidence of a PR's changes working at runtime — containerized browser or desktop capture, optionally published behind a password.",
   "skills": "./skills/pr-review-evidence/"
 }
