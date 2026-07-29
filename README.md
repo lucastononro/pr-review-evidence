@@ -31,11 +31,15 @@ git clone https://github.com/lucastononro/pr-review-evidence.git
 cd pr-review-evidence
 
 ./install.sh            # into the current repo (project scope)
-./install.sh --global   # into your user scope, available everywhere
+./install.sh --global   # into your user scope — available in EVERY repo
 ```
 
-This symlinks the skill into `.claude/skills/` (Claude Code) and
+Project scope symlinks into `.claude/skills/` (Claude Code) and
 `.agents/skills/` (Codex, Kimi Code, Gemini CLI, Cursor, Amp, OpenCode).
+`--global` links the user-level equivalents (`~/.claude/skills`,
+`~/.agents/skills`, plus `~/.codex/skills` and `~/.kimi-code/skills`),
+so the skill shows up in every session everywhere — including Codex
+metadata (`agents/openai.yaml`) for display and implicit invocation.
 Cross-harness installer alternative:
 `npx skills add lucastononro/pr-review-evidence`.
 
