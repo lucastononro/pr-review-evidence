@@ -22,32 +22,27 @@ demonstrating your own test scaffolding.
 
 ## Mechanics that make it watchable
 
-- **Size**: start the video at `--size=1280x720`. Smaller is unreadable
-  in a PR comment; bigger wastes bytes.
-- **Pacing**: playwright-cli's capture is screencast-based and
-  compresses idle time — fast scripted actions look teleport-fast. Add
-  deliberate pauses so humans can follow:
-
-  ```bash
-  evidence-exec.sh eval '() => new Promise(r => setTimeout(r, 1200))'
-  ```
-
-  ~1s after navigation, ~1.5s on the final result of each chapter.
-- **Chapters**: one `video-chapter "N. <imperative>"` per beat, before
-  performing it. Number them — reviewers reference "chapter 3" in
-  comments.
-- **Element refs**: always `snapshot` after navigation before clicking;
-  refs (`e5`, `e12`) are only valid for the latest snapshot. If a click
-  fails, re-snapshot — do not blind-retry.
-- **Forms**: prefer `fill` over `type` (instant + reliable), then a
-  pause so the filled state is visible.
+- **Pacing**: the recording is real-time — every action lands exactly
+  when you send it. Deliberate pauses are what make it human: `sleep 1`
+  on the host after navigation, ~2s lingering on the final result of
+  each chapter. `type` is slowed to 80 ms/char so keystrokes are
+  visible; don't speed it up for short strings.
+- **Cursor**: move the mouse in 2–3 steps toward a target instead of
+  teleporting — the glide is what makes the video feel like a person.
+- **Chapters**: one `chapter "N. <imperative>"` per beat, before
+  performing it. The card flashes on screen for ~2s and ends up in the
+  recording. Number them — reviewers reference "chapter 3" in comments.
+- **Never act blind**: `screenshot` after every navigation or
+  scene-changing click, view the PNG, then act. Positions and element
+  locations from an old frame are stale the moment the layout changes —
+  re-screenshot instead of blind-retrying a missed click.
 
 ## What not to record
 
 - Secrets, tokens, real user data, internal hostnames that shouldn't be
   in a sharable video. Seed demo data instead.
-- Your terminal, editor, or anything outside the browser (the container
-  can't see them anyway — by design).
+- Anything outside the container's desktop (it can't see your screen —
+  by design).
 - Loading spinners and deploy waits: navigate, wait for content, then
   start the chapter.
 - Broken first takes: clean and re-record rather than shipping a video

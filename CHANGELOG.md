@@ -6,6 +6,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 the output contract (`manifest.json` schema, session layout) changes only
 on MAJOR.
 
+## [2.0.0] - 2026-07-29
+
+### Changed (breaking)
+
+- **Browser mode removed; desktop capture is now the only mode.** The
+  Playwright-driven headless-browser capture produced CDP-screencast
+  videos (no cursor, teleport-fast actions, browser-only) that read as
+  slideshows, not recordings. The xdotool/x11grab desktop capture is
+  strictly better evidence, so it's now the whole product — with zero
+  Playwright anywhere in the capture path (the base image is used only
+  for its preinstalled Chromium and system libraries).
+- Scripts renamed to canonical names: `evidence-desktop-*.sh` →
+  `evidence-*.sh`. The old `evidence-start.sh`/`evidence-exec.sh`/
+  `evidence-finalize.sh` (browser mode) are gone.
+- Container image is now `pr-review-evidence:2.0.0` (rebuilt without
+  @playwright/cli; uses the base image's bundled Chromium).
+- Chapter cards switched from xmessage to zenity (UTF-8 titles render
+  correctly), and launch-browser force-maximizes the window (openbox
+  ignores --start-maximized on some builds).
+
 ## [1.2.0] - 2026-07-29
 
 ### Added

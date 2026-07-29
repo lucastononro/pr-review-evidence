@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-EVIDENCE_IMAGE="${EVIDENCE_IMAGE:-pr-review-evidence:0.1.0}"
+EVIDENCE_IMAGE="${EVIDENCE_IMAGE:-pr-review-evidence:2.0.0}"
 EVIDENCE_ROOT="${EVIDENCE_ROOT:-$PWD/evidence}"
 
 # Physical path of the repo that contains this script (resolves symlinks,

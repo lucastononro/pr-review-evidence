@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# evidence-finalize.sh — finish a recording session: stop any active
-# recording, stitch the raw WebM captures, transcode to a PR-ready MP4,
-# and write manifest.json with provenance for future publishing.
+# evidence-finalize.sh — finish a recording session: stop any
+# active x11grab recording, assemble the final MP4 (concatenating segments
+# if record-start ran more than once), and write manifest.json.
 #
 # Usage: evidence-finalize.sh [--session ID]
 #
-# Output contract (consumed by future hosting/publish sinks):
-#   evidence/<session>/evidence.mp4   final video (H.264/yuv420p/faststart)
-#   evidence/<session>/raw/*.webm     untouched captures
+# Output contract:
+#   evidence/<session>/evidence.mp4   final video (H.264/yuv420p)
+#   evidence/<session>/raw/*.mp4      untouched x11grab segments
+#   evidence/<session>/shots/*.png    screenshots the agent took while working
 #   evidence/<session>/manifest.json  provenance metadata
-#   evidence/<session>/actions.jsonl  ordered browser-action log
+#   evidence/<session>/actions.jsonl  ordered action log
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=lib.sh
@@ -24,40 +25,30 @@ cname="$(container_name "$session")"
 require_running_container "$cname"
 dir="$(session_dir "$session")"
 
-# Best-effort: stop recording and close the browser. Fine if already stopped.
-docker exec -w /evidence "$cname" playwright-cli video-stop >/dev/null 2>&1 || true
-docker exec -w /evidence "$cname" playwright-cli close >/dev/null 2>&1 || true
+# Best-effort: stop an in-flight recording.
+"$SCRIPT_DIR/evidence-exec.sh" --session "$session" record-stop 2>/dev/null || true
 sleep 1
 
-# Collect captures written to the session root into raw/.
 shopt -s nullglob
-webms=("$dir"/*.webm)
+segments=("$dir"/raw/*.mp4)
 shopt -u nullglob
-if [ ${#webms[@]} -eq 0 ]; then
-  echo "evidence: no .webm captures found in $dir — was video-start ever run?" >&2
+if [ ${#segments[@]} -eq 0 ]; then
+  echo "evidence: no .mp4 segments in $dir/raw — was record-start ever run?" >&2
   exit 1
 fi
-mv "${webms[@]}" "$dir/raw/"
 
-# Stitch (if several pages were recorded) and transcode, all in-container.
-list="$dir/raw/concat.txt"
-: > "$list"
-for f in "$dir"/raw/*.webm; do
-  printf "file '/evidence/raw/%s'\n" "$(basename "$f")" >> "$list"
-done
-
-if [ "$(grep -c '^file ' "$list")" -gt 1 ]; then
-  docker exec -w /evidence "$cname" ffmpeg -y -v error \
-    -f concat -safe 0 -i raw/concat.txt -c copy raw/joined.webm
-  src="raw/joined.webm"
+if [ ${#segments[@]} -eq 1 ]; then
+  cp "${segments[0]}" "$dir/evidence.mp4"
 else
-  src="raw/$(basename "${webms[0]}")"
+  list="$dir/raw/concat.txt"
+  : > "$list"
+  for f in "${segments[@]}"; do
+    printf "file '/evidence/raw/%s'\n" "$(basename "$f")" >> "$list"
+  done
+  docker exec -w /evidence "$cname" ffmpeg -y -v error \
+    -f concat -safe 0 -i raw/concat.txt -c copy evidence.mp4
+  rm -f "$list"
 fi
-
-docker exec -w /evidence "$cname" ffmpeg -y -v error \
-  -i "$src" -c:v libx264 -preset medium -crf 22 \
-  -pix_fmt yuv420p -movflags +faststart -an evidence.mp4
-rm -f "$list" "$dir/raw/joined.webm"
 
 duration="$(docker exec -w /evidence "$cname" ffprobe -v error \
   -show_entries format=duration -of csv=p=0 evidence.mp4 | cut -d. -f1)"
@@ -66,7 +57,6 @@ if [ "${duration:-0}" -lt 2 ]; then
   echo "evidence: WARNING — video is ${duration:-0}s long; the recording may be empty" >&2
 fi
 
-# Provenance, best-effort: git + gh on the host, env for harness/model.
 git_repo="$(git remote get-url origin 2>/dev/null || true)"
 git_branch="$(git branch --show-current 2>/dev/null || true)"
 git_sha="$(git rev-parse --verify -q HEAD 2>/dev/null || true)"
@@ -74,9 +64,8 @@ pr_url="$(gh pr view --json url -q .url 2>/dev/null || true)"
 
 chapters="[]"
 if [ -f "$dir/actions.jsonl" ]; then
-  # actions.jsonl lines look like: {"ts":"...","cmd":"video-chapter 1. Title"}
-  chapters="$(grep 'video-chapter' "$dir/actions.jsonl" \
-    | sed -E 's/^.*"cmd":"video-chapter (.*)"\}$/\1/' \
+  chapters="$(grep '"cmd":"chapter ' "$dir/actions.jsonl" \
+    | sed -E 's/^.*"cmd":"chapter (.*)"\}$/\1/' \
     | awk 'BEGIN{printf "["} {printf "%s\"%s\"", (NR>1?",":""), $0} END{print "]"}')"
 fi
 
@@ -85,6 +74,7 @@ cat > "$dir/manifest.json" <<EOF
   "schema": "pr-review-evidence/1",
   "session": "$session",
   "created_at": "$(now_utc)",
+  "capture": { "mode": "desktop", "display": "1280x720", "recorder": "ffmpeg x11grab" },
   "video": { "file": "evidence.mp4", "duration_s": ${duration:-0}, "size_bytes": $size_bytes },
   "source": {
     "repo": "${git_repo:-unknown}",

@@ -1,34 +1,42 @@
 # syntax=docker/dockerfile:1
 #
-# pr-review-evidence browser container.
+# pr-review-evidence container.
 #
-# Headless browser + agent-friendly CLI + ffmpeg, used by the
-# pr-review-evidence skill to record video evidence of a PR's changes.
-# Everything runs headless inside the container — nothing ever appears
-# on the host's screen. The container idles (`sleep infinity`) and the
-# agent drives it via `docker exec` (see skills/pr-review-evidence/scripts).
+# A real X11 desktop (Xvfb + openbox) with Chromium, xdotool, and ffmpeg.
+# The agent drives the desktop with the same primitives Anthropic's
+# computer-use demo uses (screenshot → mouse/keyboard → screenshot) and
+# ffmpeg records the whole framebuffer, so the video shows the real
+# cursor moving, real typing, and ANY app — not just a browser.
 #
-# Pinned on purpose: @playwright/cli and the base image are version-locked
-# together because the CLI's bundled playwright-core downloads its own
-# browser revision at image build time.
+# The base image is used ONLY for its preinstalled Chromium and system
+# libraries — nothing here drives Playwright; input is 100% xdotool.
+#
+# Optional live viewing: noVNC on :6080 lets a human watch the agent
+# work from their browser; the desktop never touches the host screen.
 FROM mcr.microsoft.com/playwright:v1.55.0-noble
 
-ARG PLAYWRIGHT_CLI_VERSION=0.1.17
-
-# Full ffmpeg for stitching/transcoding the WebM captures to MP4.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends \
+       ffmpeg \
+       xvfb \
+       openbox \
+       x11vnc \
+       novnc \
+       websockify \
+       xdotool \
+       scrot \
+       x11-utils \
+       xterm \
+       zenity \
     && rm -rf /var/lib/apt/lists/*
 
-# Agent-facing browser CLI + the chrome-for-testing build it drives
-# (`playwright-cli open --browser chromium` targets chrome-for-testing,
-# which is NOT part of the base image's bundled browsers).
-RUN npm install -g "@playwright/cli@${PLAYWRIGHT_CLI_VERSION}" \
-    && playwright-cli install-browser chrome-for-testing \
-    && npm cache clean --force
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
 
-# Session output (video, snapshots, final MP4) is written here; the host
-# bind-mounts the per-session evidence directory onto this path.
+# Session output bind-mounted here by evidence-start.sh.
 WORKDIR /evidence
 
-CMD ["sleep", "infinity"]
+# 5900 = VNC, 6080 = noVNC web (live watch, optional).
+EXPOSE 5900 6080
+
+CMD ["entrypoint.sh"]

@@ -1,28 +1,33 @@
 #!/usr/bin/env bash
-# evidence-start.sh — start a recording session: build the image if needed,
-# create the session directory, and launch the headless browser container.
+# evidence-start.sh — start a recording session: build the image if
+# needed, create the session directory, and launch a container running a
+# real X11 desktop (Xvfb + openbox + Chrome).
 #
-# Usage: evidence-start.sh [--slug NAME]
+# Usage: evidence-start.sh [--slug NAME] [--no-live]
 #
-# Prints the session id on the last line (also written to
-# $EVIDENCE_ROOT/.current-session for the other scripts to pick up).
+# The desktop is reachable for live viewing at http://localhost:6080/vnc.html
+# unless --no-live is given (ports are then not published).
+# Prints the session id on the last line.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=lib.sh
 source "$SCRIPT_DIR/lib.sh"
 
+IMAGE="${EVIDENCE_IMAGE:-pr-review-evidence:2.0.0}"
+
 slug=""
+live=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --slug) slug="${2:?--slug needs a value}"; shift 2 ;;
-    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+    --no-live) live=0; shift ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) echo "evidence: unknown argument '$1'" >&2; exit 2 ;;
   esac
 done
 
 require_docker
 
-# Slug: explicit, else current git branch, else "evidence". Sanitized.
 if [ -z "$slug" ]; then
   slug="$(git branch --show-current 2>/dev/null || true)"
   slug="${slug:-evidence}"
@@ -32,10 +37,10 @@ session="${slug}-$(date -u +%Y%m%dT%H%M%SZ)"
 cname="$(container_name "$session")"
 dir="$(session_dir "$session")"
 
-# Build the image on first use.
-if ! docker image inspect "$EVIDENCE_IMAGE" >/dev/null 2>&1; then
-  echo "evidence: building image $EVIDENCE_IMAGE (first run only)..." >&2
-  docker build -t "$EVIDENCE_IMAGE" "$(evidence_repo_root)/docker" >&2
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  echo "evidence: building image $IMAGE (first run only)..." >&2
+  docker build -t "$IMAGE" -f "$(evidence_repo_root)/docker/Dockerfile" \
+    "$(evidence_repo_root)/docker" >&2
 fi
 
 if docker ps -a --format '{{.Names}}' | grep -qx "$cname"; then
@@ -43,28 +48,41 @@ if docker ps -a --format '{{.Names}}' | grep -qx "$cname"; then
   exit 1
 fi
 
-mkdir -p "$dir/raw"
+mkdir -p "$dir/raw" "$dir/shots"
 
-# host.docker.internal: built into Docker Desktop (macOS/Windows); on Linux
-# it needs an explicit host-gateway mapping so the browser can reach a dev
-# server running on the host.
 extra_host_args=()
 if [ "$(uname -s)" = "Linux" ]; then
   extra_host_args=(--add-host=host.docker.internal:host-gateway)
+fi
+port_args=()
+if [ "$live" -eq 1 ]; then
+  port_args=(-p 6080:6080 -p 5900:5900)
 fi
 
 docker run -d \
   --name "$cname" \
   --label pr-review-evidence=session \
   -v "$dir:/evidence" \
+  ${port_args[@]+"${port_args[@]}"} \
   ${extra_host_args[@]+"${extra_host_args[@]}"} \
-  "$EVIDENCE_IMAGE" >/dev/null
+  "$IMAGE" >/dev/null
+
+# Wait for the X stack (Xvfb) to accept clients.
+for _ in $(seq 1 20); do
+  if docker exec "$cname" env DISPLAY=:99 xdotool getdisplaygeometry >/dev/null 2>&1; then
+    break
+  fi
+  sleep 0.5
+done
 
 mkdir -p "$EVIDENCE_ROOT"
 printf '%s' "$session" > "$EVIDENCE_ROOT/.current-session"
-log_action "$dir" "session-start image=$EVIDENCE_IMAGE container=$cname"
+log_action "$dir" "session-start image=$IMAGE container=$cname"
 
 echo "evidence: session dir: $dir" >&2
 echo "evidence: container:   $cname" >&2
-echo "evidence: drive the browser with: evidence-exec.sh open --browser chromium <url>" >&2
+if [ "$live" -eq 1 ]; then
+  echo "evidence: live view:   http://localhost:6080/vnc.html" >&2
+fi
+echo "evidence: drive with:  evidence-exec.sh screenshot|launch-browser|mousemove|click|type|key|record-start|..." >&2
 echo "$session"
