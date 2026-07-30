@@ -87,12 +87,27 @@ evidence/<branch>-<timestamp>/
 ├── evidence.mp4     # H.264/yuv420p — plays everywhere, GitHub-ready
 ├── raw/             # untouched x11grab segments
 ├── shots/           # screenshots the agent took while working
-├── manifest.json    # repo, branch, commit, PR URL, harness, model, chapters
+├── logs/            # captured command output (stdout/stderr + exit codes)
+├── manifest.json    # repo, branch, commit, PR URL, harness, model, chapters, logs
 └── actions.jsonl    # ordered log of every action
 ```
 
 The manifest + layout are the stable contract any publisher consumes.
 Local filesystem is the only built-in sink — deliberately.
+
+### Non-visual evidence
+
+`scripts/evidence-log.sh` captures command output as first-class
+evidence — API responses, exit codes, test runs:
+
+```bash
+<skill>/scripts/evidence-log.sh api-health curl -s http://localhost:3000/health
+```
+
+With no active visual session it runs **logs-only** — no Docker
+required; `finalize` writes a manifest with `"video": null` and the
+logs inline. Mixed sessions (video + stills + logs) share one session
+dir and one manifest.
 
 ## Publishing anywhere (bring your own host)
 

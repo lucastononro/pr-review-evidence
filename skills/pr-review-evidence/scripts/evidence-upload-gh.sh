@@ -19,7 +19,7 @@ session=""
 if [ "${1:-}" = "--session" ]; then session="${2:?--session needs a value}"; shift 2; fi
 session="$(resolve_session "$session")"
 dir="$(session_dir "$session")"
-[ -f "$dir/evidence.mp4" ] || { echo "evidence: no evidence.mp4 — run finalize first" >&2; exit 1; }
+[ -f "$dir/manifest.json" ] || { echo "evidence: no manifest.json — run finalize first" >&2; exit 1; }
 
 command -v gh >/dev/null || { echo "evidence: gh CLI required" >&2; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "evidence: run gh auth login first" >&2; exit 1; }
@@ -33,16 +33,20 @@ gh release view "$tag" --repo "$repo" >/dev/null 2>&1 \
   || gh release create "$tag" --repo "$repo" --prerelease \
        --title "Evidence ($tag)" --notes "Uploaded by the pr-review-evidence skill. Delete with the PR." >/dev/null
 
-files=("$dir/evidence.mp4" "$dir/manifest.json")
-for f in "$dir"/shots/*.png; do [ -e "$f" ] && files+=("$f"); done
+files=("$dir/manifest.json")
+[ -f "$dir/evidence.mp4" ] && files+=("$dir/evidence.mp4")
+for f in "$dir"/shots/*.png "$dir"/logs/*.log; do [ -e "$f" ] && files+=("$f"); done
 gh release upload "$tag" "${files[@]}" --repo "$repo" --clobber
 
 log_action "$dir" "session-upload-gh repo=$repo tag=$tag"
 
 base="https://github.com/$repo/releases/download/$tag"
-echo "**Evidence video:** $base/evidence.mp4"
+[ -f "$dir/evidence.mp4" ] && echo "**Evidence video:** $base/evidence.mp4"
 echo "**Manifest:** $base/manifest.json"
 for f in "$dir"/shots/*.png; do
   [ -e "$f" ] && echo "<img src=\"$base/$(basename "$f")\" width=\"800\">"
+done
+for f in "$dir"/logs/*.log; do
+  [ -e "$f" ] && echo "- [\`$(basename "$f")\`]($base/$(basename "$f"))"
 done
 echo "<!-- cleanup: gh release delete $tag --repo $repo --cleanup-tag --yes -->" >&2

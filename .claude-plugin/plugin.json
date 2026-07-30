@@ -1,6 +1,6 @@
 {
   "name": "pr-review-evidence",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Record video evidence of a PR's changes working at runtime — real desktop capture (xdotool + x11grab) — no Playwright, saved locally with a provenance manifest.",
   "skills": "./skills/pr-review-evidence/"
 }

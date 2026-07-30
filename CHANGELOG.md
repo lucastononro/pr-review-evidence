@@ -6,6 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 the output contract (`manifest.json` schema, session layout) changes only
 on MAJOR.
 
+## [2.2.0] - 2026-07-30
+
+### Added
+
+- **Non-visual evidence**: `scripts/evidence-log.sh` captures any
+  command's stdout/stderr + exit code into `logs/` — API responses,
+  exit codes, test runs. Works in mixed sessions alongside video/stills,
+  and standalone: with no active session it starts a logs-only session
+  with no Docker required. `finalize` handles video-less sessions
+  (`"video": null`, `"capture": {"mode": "logs"}`), the manifest gains
+  a `logs` array (additive), and the GitHub uploader ships log files
+  with markdown links.
+
 ## [2.1.0] - 2026-07-29
 
 ### Changed
