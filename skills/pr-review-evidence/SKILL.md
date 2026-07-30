@@ -165,6 +165,10 @@ export EVIDENCE_MODEL=kimi-k2          # the model driving this session
 - Never record secrets: the capture records EVERYTHING on the desktop.
   Keep secret-bearing windows closed; if credentials appear, stop and
   re-plan the beats around them.
+- **Cull `shots/` before finalize.** Every screenshot you took —
+  including navigation aids and error pages — uploads and embeds if
+  left in place. Delete anything a reviewer shouldn't see before
+  running `evidence-finalize.sh`.
 - If anything in the loop fails twice, report the failure and continue
   the PR without evidence. The PR is the deliverable; the video is not.
 

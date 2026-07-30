@@ -26,6 +26,10 @@
   run the container manually) and browse to `http://app-under-test:<port>`.
 - **App is remote** (staging URL): just `launch-browser` the URL. The
   container has outbound network access by default.
+- **Vite dev server says `Blocked request. This host is not allowed`** —
+  Vite's host check rejects `host.docker.internal`. Add it to the app's
+  config: `server: { host: true, allowedHosts: ['host.docker.internal'] }`
+  and restart the dev server (config changes need a restart).
 - **HTTPS with a self-signed cert**: launch Chromium with
   `--ignore-certificate-errors` via `exec-gui`, or use the HTTP dev
   server instead.
