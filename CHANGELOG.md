@@ -6,6 +6,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 the output contract (`manifest.json` schema, session layout) changes only
 on MAJOR.
 
+## [2.1.0] - 2026-07-29
+
+### Changed
+
+- Skill reframed from video-only to general visual PR evidence: narrated
+  recordings AND annotated screenshots. No functional change — the
+  machinery already captured both (`screenshot` primitive, `shots/` in
+  the output contract, uploader emits inline `<img>` markdown); the
+  SKILL.md/README prompting now teaches agents to plan per-beat whether
+  motion or a still tells the story, and to name artifact-worthy
+  screenshots meaningfully.
+
 ## [2.0.0] - 2026-07-29
 
 ### Changed (breaking)
