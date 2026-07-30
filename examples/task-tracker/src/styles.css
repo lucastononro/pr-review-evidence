@@ -36,3 +36,19 @@ li span { flex: 1; }
 }
 .del:hover { background: none; color: #8c2f2f; }
 .empty { color: #93a0af; justify-content: center; }
+select {
+  padding: .6rem .5rem; font-size: 1rem;
+  border: 1px solid #ccd4de; border-radius: 8px; background: #fff;
+}
+.chips { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.chip {
+  padding: .3rem .85rem; font-size: .85rem; font-weight: 500;
+  background: #eef1f5; color: #455; border-radius: 999px;
+}
+.chip:hover { background: #dfe5ec; }
+.chip.active { background: #4062c9; color: #fff; }
+.badge {
+  font-style: normal; font-size: .7rem; font-weight: 700; letter-spacing: .04em;
+  color: #c03434; background: #fdeaea; border: 1px solid #f3c1c1;
+  border-radius: 5px; padding: .1rem .4rem;
+}
