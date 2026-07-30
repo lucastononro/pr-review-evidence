@@ -1,9 +1,9 @@
 ---
 name: pr-review-evidence
-description: 'Produce visual review evidence for a PR — narrated screen recordings AND annotated screenshots — showing a functionality change working at runtime. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for evidence, a demo, a proof-of-change recording, screenshots, or before/after images. Spins up a real X11 desktop inside a Docker container (nothing appears on the user screen) and drives it computer-use style — screenshot, move a real cursor, type real keystrokes — while ffmpeg records the framebuffer. Captures any GUI app: browsers, terminals, anything. Outputs evidence.mp4 and/or still images plus a provenance manifest; the session dir is a stable contract so any external tool can publish it anywhere.'
-compatibility: Requires Docker. Scripts are bash (macOS/Linux). The agent must be able to VIEW images — screenshots drive the action loop.
+description: 'Produce review evidence for a PR — narrated screen recordings, annotated screenshots, and command-output logs — showing a change working at runtime. Use after implementing or altering functionality, when opening/updating a PR, or whenever the user asks for evidence, a demo, a proof-of-change recording, screenshots, or captured API/CLI output. Visual proof: a real X11 desktop inside a Docker container (nothing appears on the user screen), driven computer-use style — screenshot, move a real cursor, type real keystrokes — while ffmpeg records the framebuffer; any GUI app incl. terminals. Text proof: evidence-log.sh wraps any command and saves stdout/stderr + exit code (no Docker needed). Outputs evidence.mp4 and/or stills and/or logs plus a provenance manifest; the session dir is a stable contract so any external tool can publish it anywhere.'
+compatibility: Visual sessions require Docker; log-only sessions do not. Scripts are bash (macOS/Linux). The agent must be able to VIEW images — screenshots drive the visual action loop.
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # PR Review Evidence
@@ -128,6 +128,26 @@ relative to this file.
    key stills as inline images, and a one-line summary of what they
    show in the PR body. Do not commit the artifacts; add `evidence/` to
    the repo's `.gitignore` or `.git/info/exclude`.
+
+## Non-visual evidence (logs)
+
+Some changes are best proven as text: an API response, an exit code, a
+test run, a log line. Wrap the command — stdout, stderr, and the exit
+code land in `logs/<name>.log`, join the manifest, and upload with
+everything else:
+
+```bash
+<skill>/scripts/evidence-log.sh api-health curl -s http://localhost:3000/health
+<skill>/scripts/evidence-log.sh e2e-tests npm test
+<skill>/scripts/evidence-finalize.sh
+```
+
+With no active visual session, `evidence-log.sh` starts a **logs-only
+session** — no Docker, no container, no video; `finalize` then writes a
+manifest with `"video": null` and `"capture": {"mode": "logs"}`. Mixed
+sessions work too: record the desktop demo, then attach the API output
+that proves what the UI showed. Run the commands from the target repo
+so paths and tooling resolve exactly as they do for you.
 
 ## Publish (optional — bring your own host)
 
