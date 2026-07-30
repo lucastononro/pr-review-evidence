@@ -1,16 +1,16 @@
 ---
 name: pr-review-evidence
-description: 'Record video evidence of a functionality change working at runtime, for attaching to a PR. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for a demo video, proof-of-change recording, or PR evidence. Spins up a real X11 desktop inside a Docker container (nothing appears on the user screen) and drives it computer-use style — screenshot, move a real cursor, type real keystrokes — while ffmpeg records the framebuffer. Captures any GUI app: browsers, terminals, anything. Produces a local evidence.mp4 plus a provenance manifest; the session dir is a stable contract so any external tool can publish it anywhere.'
+description: 'Produce visual review evidence for a PR — narrated screen recordings AND annotated screenshots — showing a functionality change working at runtime. Use after implementing or altering user-visible functionality, when opening/updating a PR, or whenever the user asks for evidence, a demo, a proof-of-change recording, screenshots, or before/after images. Spins up a real X11 desktop inside a Docker container (nothing appears on the user screen) and drives it computer-use style — screenshot, move a real cursor, type real keystrokes — while ffmpeg records the framebuffer. Captures any GUI app: browsers, terminals, anything. Outputs evidence.mp4 and/or still images plus a provenance manifest; the session dir is a stable contract so any external tool can publish it anywhere.'
 compatibility: Requires Docker. Scripts are bash (macOS/Linux). The agent must be able to VIEW images — screenshots drive the action loop.
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # PR Review Evidence
 
 Produce the agent equivalent of an engineer's "here it is working" PR
-attachment: a narrated-by-chapters screen recording of the changed
-functionality, captured in a throwaway Docker container so nothing ever
+attachments — **video when motion matters, stills when a picture
+suffices** — captured in a throwaway Docker container so nothing ever
 pops up on the user's screen.
 
 ## How it works
@@ -19,16 +19,27 @@ The container runs a real X11 desktop (Xvfb + openbox + Chromium +
 xterm) at 1280x720. You drive it exactly like Anthropic's computer-use
 loop — **screenshot → look at the image → act → screenshot again** —
 with `xdotool` moving a real cursor and sending real keystrokes, while
-`ffmpeg x11grab` records the framebuffer in real time. The video shows
-the mouse moving, typing landing, browser chrome, terminals — any GUI
-app. There is no Playwright anywhere in the capture path.
+`ffmpeg x11grab` records the framebuffer in real time. There is no
+Playwright anywhere in the capture path.
+
+Two artifact kinds come out of the same session:
+
+- **Video** (`evidence.mp4`) — for behavior that only reads in motion:
+  flows, interactions, animations, CLI sessions. Narrated with on-screen
+  chapter cards.
+- **Stills** (`shots/*.png`) — for static visual states: a new screen,
+  a restyled component, before/after pairs, an error state. Every
+  `screenshot` you take while driving is already a first-class
+  artifact — name them meaningfully (`shot before-settings`) and they
+  upload and embed in the PR as inline images alongside the video.
 
 ## When to use
 
 - After implementing or altering **user-visible functionality** (UI, API
   responses you can render, CLI output you can show in a terminal, etc.),
   before or while opening the PR.
-- Whenever the user asks for evidence, a demo, or a recording.
+- Whenever the user asks for evidence, a demo, a recording, or
+  screenshots.
 - Skip (and say why) when the change has no runtime-observable behavior,
   Docker is unavailable, or the app cannot be run. **Never block a PR on
   evidence capture — fail closed.**
@@ -47,8 +58,10 @@ relative to this file.
    container — it has node and python3. See
    `references/troubleshooting.md` for docker-network alternatives.
 
-2. **Plan 3–7 beats.** A good evidence video walks the golden path of
-   the change: setup state → the new behavior → the visible result. Read
+2. **Plan 3–7 beats.** Good evidence walks the golden path of the
+   change: setup state → the new behavior → the visible result. Decide
+   per beat whether it needs motion (record it) or a still (screenshot
+   it) — most sessions want both. Read
    `references/recording-playbook.md` before recording your first
    session.
 
@@ -91,7 +104,15 @@ relative to this file.
    — `terminal` opens an xterm, `type`/`key` drive it, and the
    recording shows real terminal interaction.
 
-6. **Stop and finalize:**
+6. **Capture stills at the moments that matter.** Any `screenshot`
+   whose content a reviewer would want as an image gets a meaningful
+   name — it's a PR artifact, not just a navigation aid:
+
+   ```bash
+   <skill>/scripts/evidence-exec.sh screenshot settings-new-ui   # → shots/settings-new-ui.png
+   ```
+
+7. **Stop and finalize:**
 
    ```bash
    <skill>/scripts/evidence-exec.sh record-stop
@@ -101,13 +122,12 @@ relative to this file.
 
    `finalize` assembles `evidence/<session>/evidence.mp4` (H.264, plays
    everywhere) and writes `manifest.json` (repo, branch, commit, PR URL,
-   harness, chapters). `shots/` keeps the screenshots you took — useful
-   as still images in the PR.
+   harness, chapters). `shots/` holds the stills, equally first-class.
 
-7. **Reference it in the PR.** Put the video link (or local path) and a
-   one-line summary of what it shows in the PR body. Do not commit the
-   video; add `evidence/` to the repo's `.gitignore` or
-   `.git/info/exclude`.
+8. **Reference it in the PR.** Put the video link (or local path), the
+   key stills as inline images, and a one-line summary of what they
+   show in the PR body. Do not commit the artifacts; add `evidence/` to
+   the repo's `.gitignore` or `.git/info/exclude`.
 
 ## Publish (optional — bring your own host)
 

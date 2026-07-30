@@ -2,18 +2,20 @@
 
 An open-format [Agent Skill](https://agentskills.io) that lets any coding
 agent — Kimi Code, Claude Code, Codex, and every harness that reads
-`.agents/skills/` — **record video evidence of a PR's changes working at
+`.agents/skills/` — **produce visual review evidence for a PR: narrated
+screen recordings and annotated screenshots of changes working at
 runtime**.
 
 The agent spins up a real X11 desktop inside a Docker container (nothing
 ever appears on your screen), drives it **computer-use style** —
 screenshot → look → move a real cursor with `xdotool` → screenshot —
-while `ffmpeg x11grab` records the framebuffer in real time. The video
-shows the actual mouse moving, real keystrokes, browser chrome,
-terminals: **any GUI app, not just a browser**. No Playwright anywhere
-in the capture path. Every run saves a local `evidence.mp4` plus a
-provenance `manifest.json` — the agent equivalent of an engineer
-attaching a "here it is working" recording to their PR.
+while `ffmpeg x11grab` records the framebuffer in real time. Video for
+behavior that reads in motion; stills for static visual states — both
+come out of the same session, covering **any GUI app, not just a
+browser**. No Playwright anywhere in the capture path. Every run saves
+`evidence.mp4` and/or `shots/*.png` plus a provenance `manifest.json` —
+the agent equivalent of an engineer attaching "here it is working"
+artifacts to their PR.
 
 ```
 main agent session (any repo, any harness)
